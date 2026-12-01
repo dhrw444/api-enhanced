@@ -9,12 +9,18 @@ module.exports = (query, request) => {
     s: query.s || 8,
   }
   //不放在data里面避免请求带上无用的数据
-  let limit = parseInt(query.limit) || 1000
-  let offset = parseInt(query.offset) || 0
+  const limit = Number.parseInt(query.limit, 10) || 1000
+  const offset = Number.parseInt(query.offset, 10) || 0
+  if (limit < 1 || limit > 1000 || offset < 0) {
+    throw new RangeError('limit must be 1..1000 and offset must be non-negative')
+  }
 
   return request(`/api/v6/playlist/detail`, data, createOption(query)).then(
     (res) => {
-      let trackIds = res.body.playlist.trackIds
+      const trackIds = res.body?.playlist?.trackIds
+      if (!Array.isArray(trackIds)) {
+        throw new TypeError('playlist response is missing trackIds')
+      }
       let idsData = {
         c:
           '[' +

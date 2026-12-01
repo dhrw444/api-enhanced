@@ -2,6 +2,13 @@
 
 const createOption = require('../util/option.js')
 module.exports = (query, request) => {
+  const parseIds = (name) => {
+    if (typeof query[name] !== 'string' || !query[name].trim()) {
+      throw new TypeError(`${name} must be a non-empty comma-separated list`)
+    }
+    return query[name].split(',').map((id) => id.trim()).filter(Boolean)
+  }
+
   const data = {
     roomId: query.roomId,
     playlistParam: JSON.stringify({
@@ -14,8 +21,8 @@ module.exports = (query, request) => {
       ],
       anchorSongId: '',
       anchorPosition: -1,
-      randomList: query.randomList.split(','),
-      displayList: query.displayList.split(','),
+      randomList: parseIds('randomList'),
+      displayList: parseIds('displayList'),
     }),
   }
   return request(

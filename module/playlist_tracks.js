@@ -2,8 +2,14 @@
 
 const createOption = require('../util/option.js')
 module.exports = async (query, request) => {
-  //
-  const tracks = query.tracks.split(',')
+  if (typeof query.tracks !== 'string' || !query.tracks.trim()) {
+    throw new TypeError('tracks must be a non-empty comma-separated string')
+  }
+  if (!query.pid || !['add', 'del'].includes(query.op)) {
+    throw new TypeError('pid and op=add|del are required')
+  }
+  const tracks = query.tracks.split(',').map((id) => id.trim()).filter(Boolean)
+  if (tracks.length === 0) throw new TypeError('tracks must contain song IDs')
   const data = {
     op: query.op, // del,add
     pid: query.pid, // 歌单id
@@ -24,7 +30,7 @@ module.exports = async (query, request) => {
       },
     }
   } catch (error) {
-    if (error.body.code === 512) {
+    if (error.body?.code === 512) {
       return request(
         `/api/playlist/manipulate/tracks`,
         {
@@ -38,7 +44,7 @@ module.exports = async (query, request) => {
     } else {
       return {
         status: 200,
-        body: error.body,
+        body: error.body || { code: 500, msg: error.message || 'request failed' },
       }
     }
   }

@@ -84,7 +84,10 @@ module.exports = async (query, request, dependencies = {}) => {
   let blockIndex = 1
 
   let etags = []
+  let uploadCompleted = false
+  const uploadId = res2.InitiateMultipartUploadResult.UploadId[0]
 
+  try {
   while (offset < fileSize) {
     let chunk
     if (useTempFile) {
@@ -102,7 +105,7 @@ module.exports = async (query, request, dependencies = {}) => {
 
     const res3 = await axiosRequest({
       method: 'put',
-      url: `https://ymusic.nos-hz.163yun.com/${objectKey}?partNumber=${blockIndex}&uploadId=${res2.InitiateMultipartUploadResult.UploadId[0]}`,
+      url: `https://ymusic.nos-hz.163yun.com/${objectKey}?partNumber=${blockIndex}&uploadId=${uploadId}`,
       headers: {
         'x-nos-token': tokenRes.body.result.token,
         'Content-Type': query.songFile.mimetype || 'audio/mpeg',
@@ -110,8 +113,9 @@ module.exports = async (query, request, dependencies = {}) => {
       data: chunk,
     })
     const etag = res3.headers.etag
+    if (!etag) throw new Error(`upload part ${blockIndex} response has no ETag`)
     etags.push(etag)
-    offset += blockSize
+    offset += chunk.length
     blockIndex++
   }
 
@@ -125,7 +129,7 @@ module.exports = async (query, request, dependencies = {}) => {
 
   await axiosRequest({
     method: 'post',
-    url: `https://ymusic.nos-hz.163yun.com/${objectKey}?uploadId=${res2.InitiateMultipartUploadResult.UploadId[0]}`,
+    url: `https://ymusic.nos-hz.163yun.com/${objectKey}?uploadId=${uploadId}`,
     headers: {
       'Content-Type': 'text/plain;charset=UTF-8',
       'X-Nos-Meta-Content-Type': query.songFile.mimetype || 'audio/mpeg',
@@ -133,6 +137,16 @@ module.exports = async (query, request, dependencies = {}) => {
     },
     data: completeStr,
   })
+  uploadCompleted = true
+  } finally {
+    if (!uploadCompleted) {
+      await axiosRequest({
+        method: 'delete',
+        url: `https://ymusic.nos-hz.163yun.com/${objectKey}?uploadId=${uploadId}`,
+        headers: { 'x-nos-token': tokenRes.body.result.token },
+      }).catch(() => {})
+    }
+  }
 
   const voiceData = JSON.stringify([
     {

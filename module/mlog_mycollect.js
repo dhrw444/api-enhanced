@@ -7,9 +7,9 @@
 const createOption = require('../util/option.js')
 module.exports = (query, request) => {
   const data = {
-    time: query.time || '-1',
-    limit: query.limit || 30,
-    mlogType: query.type || 3,
+    time: query.time ?? '-1',
+    limit: query.limit ?? 30,
+    mlogType: query.type ?? 3,
   }
   return request(
     `/api/mlog/mycollect/bytime/get`,

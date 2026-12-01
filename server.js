@@ -5,7 +5,6 @@ const express = require('express')
 const request = require('./util/request')
 const packageJSON = require('./package.json')
 const exec = require('child_process').exec
-const cache = require('./util/apicache').middleware
 const { cookieToJson, getCookieHeader, hasCookie } = require('./util/index')
 const fileUpload = require('express-fileupload')
 const decode = require('safe-decode-uri-component')
@@ -260,10 +259,11 @@ async function constructServer(moduleDefs) {
     }),
   )
 
-  /**
-   * Cache
-   */
-  app.use(cache('2 minutes', (_, res) => res.statusCode === 200))
+  // Account state and mutations must reach their handlers on every request.
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
 
   /**
    * Special Routers

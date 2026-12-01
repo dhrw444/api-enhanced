@@ -3,7 +3,7 @@
 const createOption = require('../util/option.js')
 module.exports = (query, request) => {
   const data = {
-    refer: 'songplay_more',
+    refer: query.refer || 'songplay_more',
   }
   return request(`/api/listen/together/room/create`, data, createOption(query))
 }
